@@ -5,7 +5,7 @@ interface Skill {
   description: string;
 }
 
-const skills: Skill[] = [
+export const skills: Skill[] = [
   {
     title: "RAG Pipelines",
     description:

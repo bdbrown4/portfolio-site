@@ -16,7 +16,7 @@ interface Project {
   demoUrl?: string;
 }
 
-const projects: Project[] = [
+export const projects: Project[] = [
   {
     title: "DELTA",
     description:
