@@ -1,5 +1,6 @@
 import type { FC } from "react";
 import React from "react";
+import Image from "next/image";
 import { BsGithub } from "react-icons/bs";
 import { MdOpenInNew } from "react-icons/md";
 
@@ -16,7 +17,19 @@ interface Project {
   demoUrl?: string;
 }
 
-export const projects: Project[] = [
+export const agentGateProject = {
+  title: "AgentGate",
+  description:
+    "I built this open-source TypeScript SDK so developers can define tools and permissions once for MCP, WebMCP and A2A. It has zero runtime dependencies.",
+  tags: ["TypeScript", "MCP", "WebMCP", "A2A", "Open source"],
+  repoUrl: "https://github.com/bdbrown4/agentgate",
+  docsUrl: "https://bdbrown4.github.io/agentgate/",
+  demoUrl: "https://bdbrown4.github.io/agentgate/playground/",
+  packageUrl: "https://www.npmjs.com/package/@bdbrown4/agentgate",
+  featured: true,
+};
+
+const otherProjects: Project[] = [
   {
     title: "DELTA",
     description:
@@ -65,16 +78,59 @@ export const projects: Project[] = [
   },
 ];
 
+// Keep the same order in the portfolio, MCP resource and project tools.
+export const projects = [agentGateProject, ...otherProjects];
+
+export const FeaturedProject: FC = () => (
+  <section id="agentgate" aria-labelledby="agentgate-title" className="w-full max-w-4xl scroll-mt-6 sm:px-4">
+    <div className="relative isolate grid overflow-hidden rounded-2xl border border-orange-300/25 bg-[#12161f] text-white shadow-xl shadow-black/10 md:grid-cols-[1.24fr_1fr] md:items-center">
+      <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_45%,#492719_0%,transparent_52%)]" />
+      <div className="px-6 pt-7 md:py-9 md:pl-9 md:pr-0">
+        <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-orange-300">
+          <span className="h-0.5 w-7 bg-orange-500" /> Featured project
+        </p>
+        <h2 id="agentgate-title" className="mt-3 text-4xl font-bold tracking-tight md:text-5xl">
+          {agentGateProject.title}
+        </h2>
+        <p className="mt-4 text-[0.95rem] leading-6 text-slate-200">
+          {agentGateProject.description}
+        </p>
+        <p className="mt-3 text-sm leading-6 text-slate-300">
+          Agents can use it right here to{" "}
+          {/* The gateway serves a standalone HTML guide, outside the Next router. */}
+          <a className="underline decoration-orange-400 underline-offset-4 hover:text-white" href="/agents" target="_blank" rel="noreferrer">
+            explore my projects and search my blog
+          </a>.
+        </p>
+        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-4 text-sm font-semibold">
+          <a href={agentGateProject.demoUrl} className="inline-flex items-center gap-2 rounded-full bg-orange-400 px-4 py-2.5 text-slate-950 transition hover:bg-orange-300">
+            Try the playground <MdOpenInNew aria-hidden="true" />
+          </a>
+          <div className="flex items-center gap-5">
+            <a className="hover:text-orange-300" href={agentGateProject.docsUrl}>Docs</a>
+            <a className="inline-flex items-center gap-1.5 hover:text-orange-300" href={agentGateProject.repoUrl}>
+              <BsGithub aria-hidden="true" /> GitHub
+            </a>
+            <a className="hover:text-orange-300" href={agentGateProject.packageUrl}>npm</a>
+          </div>
+        </div>
+      </div>
+      <Image src="/agentgate.svg" alt="" width={620} height={458} unoptimized
+        className="mx-auto w-full max-w-[320px] md:max-w-none" />
+    </div>
+  </section>
+);
+
 export const Projects: FC = () => {
   return (
     <>
       {/* ── Featured Projects grid ── */}
       <section id="projects" className="w-full max-w-4xl px-4">
         <h2 className="mb-8 text-center text-3xl font-bold tracking-tight dark:text-white md:text-4xl">
-          Featured Projects
+          More Projects
         </h2>
         <div className="grid gap-6 sm:grid-cols-2">
-          {projects.map((project) => (
+          {otherProjects.map((project) => (
             <div
               key={project.title}
               className="group flex flex-col justify-between rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-sm transition-all duration-300 hover:border-white/25 hover:bg-white/10"

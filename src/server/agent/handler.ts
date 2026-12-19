@@ -1,6 +1,6 @@
 import { nodeHandler } from "@bdbrown4/agentgate";
 import { gateway } from "~/server/agent/gateway";
 
-// The agentgate node adapter reads the raw request stream, so each page that
-// uses it disables Next's body parser (see `config` in the page files).
+// The Pages Router passes the raw request stream to getServerSideProps.
+export { gateway };
 export default nodeHandler(gateway);

@@ -1,10 +1,9 @@
 import { createAgentGateway } from "@bdbrown4/agentgate";
 import { BLOG_HOME_URL, getRecentBlogPosts } from "~/server/blog-feed";
-import { projects } from "~/components/projects.component";
+import { agentGateProject, projects } from "~/components/projects.component";
 import { skills } from "~/components/skills.component";
+import { siteOrigin as SITE_URL } from "./site";
 
-const SITE_URL =
-  process.env.AGENT_SITE_URL ?? "https://portfolio-site-bdbrown4.vercel.app";
 const GITHUB_URL = "https://github.com/bdbrown4";
 
 const INTRO =
@@ -16,13 +15,25 @@ const contactLinks = [
   { label: "Blog", url: BLOG_HOME_URL },
 ];
 
-/** MCP tool results are content blocks; JSON keeps structured data readable for agents. */
-function textResult(value: unknown) {
+const readOnly = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+};
+
+// Older MCP clients read the text array. WebMCP receives the named list directly.
+function listResult(
+  field: "projects" | "skills" | "posts" | "links",
+  entries: readonly unknown[],
+  emptyMessage?: string,
+) {
   return {
+    structuredContent: { [field]: entries },
     content: [
       {
         type: "text",
-        text: typeof value === "string" ? value : JSON.stringify(value, null, 2),
+        text: !entries.length && emptyMessage ? emptyMessage : JSON.stringify(entries),
       },
     ],
   };
@@ -39,31 +50,64 @@ export const gateway = createAgentGateway({
   site: {
     name: "Ben Brown - Portfolio",
     url: SITE_URL,
-    description: `${INTRO} Projects, skills, writing and contact links for AI agents.`,
+    description: `${INTRO} Explore AgentGate, his other projects, skills, writing and contact links.`,
   },
   auth: { required: false },
-  rateLimit: { windowMs: 60_000, max: 120 },
-  cors: { origins: ["*"] },
+  rateLimit: { windowMs: 60_000, max: 120, trustProxy: process.env.VERCEL === "1" },
+  // Public discovery documents allow CORS. The MCP origin gate requires an
+  // exact browser origin when Next forwards a request over its internal port.
+  cors: { origins: ["*", SITE_URL] },
   onEvent: (event) => console.log(JSON.stringify(event)),
+  guides: {
+    agents: true,
+    agentsMarkdown: true,
+    llmsTxt: true,
+    facts: [
+      {
+        title: "Featured project",
+        body: `AgentGate powers this portfolio. Read the SDK documentation at ${agentGateProject.docsUrl}`,
+      },
+    ],
+  },
+  webMcp: { credentials: "omit", result: "structured" },
+  aiCatalog: {
+    entries: [
+      {
+        identifier: `urn:air:${new URL(SITE_URL).hostname}:portfolio:webmcp`,
+        displayName: "Portfolio WebMCP tools",
+        description: "Read projects, skills, blog posts and contact links in a compatible browser.",
+        type: "text/javascript",
+        url: new URL("/webmcp.js", SITE_URL).href,
+      },
+    ],
+  },
 
   mcp: {
     serverInfo: { name: "ben-brown-portfolio", version: "1.0.0" },
+    instructions:
+      "Use list_projects for AgentGate and other projects, list_skills for experience, get_blog_posts or search_blog for writing, and get_contact_links to reach Ben. All tools are public and read-only.",
     tools: [
       {
         name: "list_projects",
+        public: true,
+        annotations: readOnly,
         description:
-          "List Ben's projects with descriptions, tags, repo and demo links.",
+          "List Ben's projects with AgentGate first, including descriptions, tags and links.",
         inputSchema: { type: "object", properties: {} },
-        handler: () => textResult(projects),
+        handler: () => listResult("projects", projects),
       },
       {
         name: "list_skills",
+        public: true,
+        annotations: readOnly,
         description: "List Ben's AI and engineering skills with descriptions.",
         inputSchema: { type: "object", properties: {} },
-        handler: () => textResult(skills),
+        handler: () => listResult("skills", skills),
       },
       {
         name: "get_blog_posts",
+        public: true,
+        annotations: { ...readOnly, openWorldHint: true },
         description: `Recent posts from Ben's blog (${BLOG_HOME_URL}), newest first.`,
         inputSchema: {
           type: "object",
@@ -72,12 +116,14 @@ export const gateway = createAgentGateway({
           },
         },
         handler: async (args: { limit?: number }) =>
-          textResult(await getRecentBlogPosts(args?.limit ?? 5)),
+          listResult("posts", await getRecentBlogPosts(args.limit ?? 5)),
       },
       {
         name: "search_blog",
+        public: true,
+        annotations: { ...readOnly, openWorldHint: true },
         description:
-          "Search Ben's blog posts by title or description; returns matching posts with links.",
+          "Find blog posts by title or description and return their links.",
         inputSchema: {
           type: "object",
           properties: {
@@ -96,16 +142,16 @@ export const gateway = createAgentGateway({
                 post.description.toLowerCase().includes(query),
             )
             .slice(0, args.limit ?? 5);
-          return textResult(
-            matches.length ? matches : `No posts matched "${args.query}".`,
-          );
+          return listResult("posts", matches, `No posts matched "${args.query}".`);
         },
       },
       {
         name: "get_contact_links",
-        description: "Where to find Ben online: GitHub, LinkedIn and his blog.",
+        public: true,
+        annotations: readOnly,
+        description: "Find Ben on GitHub, LinkedIn and his blog.",
         inputSchema: { type: "object", properties: {} },
-        handler: () => textResult(contactLinks),
+        handler: () => listResult("links", contactLinks),
       },
     ],
     resources: [
@@ -154,14 +200,18 @@ export const gateway = createAgentGateway({
   },
 
   a2a: {
+    public: true,
+    provider: { organization: "Ben Brown", url: SITE_URL },
+    documentationUrl: new URL("/agents", SITE_URL).href,
     skills: [
       {
         id: "portfolio",
         name: "Portfolio Q&A",
         description:
           "Answer questions about Ben's projects, skills, writing and contact links.",
-        tags: ["portfolio", "developer", "ai-research"],
+        tags: ["portfolio", "agentgate", "developer", "ai-research"],
         examples: [
+          "Where can I try AgentGate?",
           "What has Ben built?",
           "What are his strongest skills?",
           "What did he write about recently?",
@@ -175,6 +225,17 @@ export const gateway = createAgentGateway({
         .join(" ")
         .toLowerCase();
 
+      if (/\bagent\s*gate\b/.test(text)) {
+        const project = agentGateProject;
+        return message([
+          project.title,
+          project.description,
+          `Docs — ${project.docsUrl}`,
+          `Playground — ${project.demoUrl}`,
+          `GitHub — ${project.repoUrl}`,
+          `npm — ${project.packageUrl}`,
+        ].join("\n"));
+      }
       if (/(project|built|build|repo)/.test(text)) {
         const lines = projects
           .map((project) => `- ${project.title}: ${project.description.split(".")[0]}. ${project.repoUrl}`)

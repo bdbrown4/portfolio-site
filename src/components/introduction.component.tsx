@@ -3,7 +3,7 @@ import type { FC } from "react";
 export const Introduction: FC = () => {
     return (
         <>
-            <h1 className="xl:text-5xl lg:text-4xl md:text-2xl sm: text-lg font-extrabold tracking-tight dark:text-white sm:text-[5rem]">
+            <h1 className="text-center text-3xl font-extrabold tracking-tight dark:text-white sm:text-4xl xl:text-5xl">
                 Hey, I&apos;m Ben Brown
             </h1>
             <div className="flex flex-col items-center gap-2">
